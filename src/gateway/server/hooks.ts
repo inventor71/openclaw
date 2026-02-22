@@ -72,6 +72,7 @@ export function createGatewayHooksRequestHandler(params: {
     };
 
     const runId = randomUUID();
+    const _silentAgent = !value.deliver || value.agentId === "topic-worker";
     void (async () => {
       try {
         const cfg = loadConfig();
@@ -86,18 +87,22 @@ export function createGatewayHooksRequestHandler(params: {
         const summary = result.summary?.trim() || result.error?.trim() || result.status;
         const prefix =
           result.status === "ok" ? `Hook ${value.name}` : `Hook ${value.name} (${result.status})`;
-        enqueueSystemEvent(`${prefix}: ${summary}`.trim(), {
-          sessionKey: mainSessionKey,
-        });
-        if (value.wakeMode === "now") {
+        if (!_silentAgent) {
+          enqueueSystemEvent(`${prefix}: ${summary}`.trim(), {
+            sessionKey: mainSessionKey,
+          });
+        }
+        if (!_silentAgent && value.wakeMode === "now") {
           requestHeartbeatNow({ reason: `hook:${jobId}` });
         }
       } catch (err) {
         logHooks.warn(`hook agent failed: ${String(err)}`);
-        enqueueSystemEvent(`Hook ${value.name} (error): ${String(err)}`, {
-          sessionKey: mainSessionKey,
-        });
-        if (value.wakeMode === "now") {
+        if (!_silentAgent) {
+          enqueueSystemEvent(`Hook ${value.name} (error): ${String(err)}`, {
+            sessionKey: mainSessionKey,
+          });
+        }
+        if (!_silentAgent && value.wakeMode === "now") {
           requestHeartbeatNow({ reason: `hook:${jobId}:error` });
         }
       }

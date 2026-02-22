@@ -78,12 +78,7 @@ export async function runCliAgent(params: {
   const normalizedModel = normalizeCliModel(modelId, backend);
   const modelDisplay = `${params.provider}/${modelId}`;
 
-  const extraSystemPrompt = [
-    params.extraSystemPrompt?.trim(),
-    "Tools are disabled in this session. Do not call tools.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const extraSystemPrompt = [params.extraSystemPrompt?.trim()].filter(Boolean).join("\n");
 
   const sessionLabel = params.sessionKey ?? params.sessionId;
   const { contextFiles } = await resolveBootstrapContextForRun({
@@ -174,8 +169,7 @@ export async function runCliAgent(params: {
     useResume,
   });
 
-  const serialize = backend.serialize ?? true;
-  const queueKey = serialize ? backendResolved.id : `${backendResolved.id}:${params.runId}`;
+  const queueKey = `${backendResolved.id}:${params.sessionKey ?? params.runId}`;
 
   try {
     const output = await enqueueCliRun(queueKey, async () => {
