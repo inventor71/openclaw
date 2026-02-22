@@ -106,6 +106,15 @@ export function createGatewayHooksRequestHandler(params: {
           requestHeartbeatNow({ reason: `hook:${jobId}:error` });
         }
       }
+      // Notify collector that a silent agent run completed (fire-and-forget)
+      if (_silentAgent) {
+        fetch("http://127.0.0.1:7890/api/hook-complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionKey, runId }),
+          signal: AbortSignal.timeout(3_000),
+        }).catch(() => {});
+      }
     })();
 
     return runId;
